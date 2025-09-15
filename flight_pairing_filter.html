@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flight Pairing Filter Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            min-height: 600px;
+        }
+
+        .filters {
+            background: #f8f9fa;
+            padding: 30px;
+            border-right: 1px solid #e9ecef;
+        }
+
+        .filter-group {
+            margin-bottom: 25px;
+        }
+
+        .filter-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .filter-group input,
+        .filter-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .filter-group input:focus,
+        .filter-group select:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+
+        .file-upload {
+            margin-bottom: 25px;
+        }
+
+        .file-upload-btn {
+            display: inline-block;
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            font-weight: 600;
+        }
+
+        .file-upload-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .file-upload input {
+            display: none;
+        }
+
+        .results {
+            padding: 30px;
+            overflow-y: auto;
+            max-height: 800px;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .results-count {
+            font-size: 1.1em;
+            color: #6c757d;
+        }
+
+        .sort-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .sort-controls select {
+            padding: 8px 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+        }
+
+        .pairing-card {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+
+        .pairing-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .pairing-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .pairing-id {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .block-hours {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .pairing-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .detail-label {
+            font-weight: 600;
+            color: #6c757d;
+        }
+
+        .detail-value {
+            color: #2c3e50;
+        }
+
+        .route {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+
+        .no-results {
+            text-align: center;
+            color: #6c757d;
+            font-size: 1.2em;
+            margin-top: 50px;
+        }
+
+        .loading {
+            text-align: center;
+            color: #6c757d;
+            font-size: 1.1em;
+            margin-top: 50px;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+            
+            .filters {
+                border-right: none;
+                border-bottom: 1px solid #e9ecef;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>✈️ Flight Pairing Filter</h1>
+            <p>Find your perfect flight pairings based on your preferences</p>
+        </div>
+        
+        <div class="content">
+            <div class="filters">
+                <div class="file-upload">
+                    <label class="file-upload-btn">
+                        📁 Upload CSV File
+                        <input type="file" id="csvFile" accept=".csv">
+                    </label>
+                    <div id="fileStatus" style="margin-top: 10px; font-size: 14px;"></div>
+                </div>
+
+                <div class="filter-group">
+                    <label>Preferred Departure Days</label>
+                    <select id="weekdayFilter" multiple>
+                        <option value="Monday">Monday</option>
+                        <option value="Tuesday">Tuesday</option>
+                        <option value="Wednesday">Wednesday</option>
+                        <option value="Thursday">Thursday</option>
+                        <option value="Friday">Friday</option>
+                        <option value="Saturday">Saturday</option>
+                        <option value="Sunday">Sunday</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label>Minimum Block Hours</label>
+                    <input type="number" id="minDuration" placeholder="e.g., 4.0" step="0.5">
+                </div>
+
+                <div class="filter-group">
+                    <label>Maximum Block Hours</label>
+                    <input type="number" id="maxDuration" placeholder="e.g., 12.0" step="0.5">
+                </div>
+
+                <div class="filter-group">
+                    <label>Earliest Departure Time</label>
+                    <input type="time" id="earliestDeparture">
+                </div>
+
+                <div class="filter-group">
+                    <label>Latest Arrival Time</label>
+                    <input type="time" id="latestArrival">
+                </div>
+
+                <div class="filter-group">
+                    <label>Maximum Roundtrips</label>
+                    <input type="number" id="maxRoundtrips" placeholder="e.g., 3" min="1">
+                </div>
+
+                <div class="filter-group">
+                    <label>Min Block Hours per Day</label>
+                    <input type="number" id="minBlockHoursPerDay" placeholder="e.g., 6.0" step="0.5">
+                </div>
+            </div>
+
+            <div class="results">
+                <div class="results-header">
+                    <div class="results-count" id="resultsCount">Upload a CSV file to get started</div>
+                    <div class="sort-controls">
+                        <select id="sortBy">
+                            <option value="departure">Sort by Departure</option>
+                            <option value="blockHours">Sort by Block Hours</option>
+                            <option value="boostedHours">Sort by Boosted Hours</option>
+                            <option value="roundtrips">Sort by Roundtrips</option>
+                            <option value="blockHoursPerDay">Sort by Hours per Day</option>
+                        </select>
+                        <select id="sortOrder">
+                            <option value="asc">Ascending</option>
+                            <option value="desc">Descending</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div id="pairingsList">
+                    <div class="loading">
+                        📋 Please upload your flight pairings CSV file to begin filtering and sorting your flights.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let flightData = [];
+        let filteredData = [];
+
+        // File upload handler
+        document.getElementById('csvFile').addEventListener('change', handleFileUpload);
+
+        // Filter event listeners
+        document.getElementById('weekdayFilter').addEventListener('change', applyFilters);
+        document.getElementById('minDuration').addEventListener('input', applyFilters);
+        document.getElementById('maxDuration').addEventListener('input', applyFilters);
+        document.getElementById('earliestDeparture').addEventListener('input', applyFilters);
+        document.getElementById('latestArrival').addEventListener('input', applyFilters);
+        document.getElementById('maxRoundtrips').addEventListener('input', applyFilters);
+        document.getElementById('minBlockHoursPerDay').addEventListener('input', applyFilters);
+
+        // Sort event listeners
+        document.getElementById('sortBy').addEventListener('change', applySorting);
+        document.getElementById('sortOrder').addEventListener('change', applySorting);
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            document.getElementById('fileStatus').innerHTML = '⏳ Processing file...';
+            document.getElementById('pairingsList').innerHTML = '<div class="loading">Processing your CSV file...</div>';
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const csv = e.target.result;
+                    parseCSV(csv);
+                } catch (error) {
+                    document.getElementById('fileStatus').innerHTML = '❌ Error reading file';
+                    console.error('Error parsing CSV:', error);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function parseCSV(csv) {
+            const lines = csv.split('\n');
+            if (lines.length < 2) {
+                document.getElementById('fileStatus').innerHTML = '❌ Invalid CSV format';
+                return;
+            }
+
+            const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
+            flightData = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                if (lines[i].trim() === '') continue;
+                
+                const values = parseCSVLine(lines[i]);
+                if (values.length >= headers.length) {
+                    const row = {};
+                    headers.forEach((header, index) => {
+                        row[header] = values[index] ? values[index].trim().replace(/"/g, '') : '';
+                    });
+                    
+                    // Process the row data
+                    processRowData(row);
+                    flightData.push(row);
+                }
+            }
+
+            document.getElementById('fileStatus').innerHTML = `✅ Loaded ${flightData.length} flight pairings`;
+            applyFilters();
+        }
+
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current);
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current);
+            return result;
+        }
+
+        function processRowData(row) {
+            // Parse departure and arrival dates
+            if (row.Departure) {
+                row.departureDate = new Date(row.Departure);
+                row.departureDay = row.departureDate.toLocaleDateString('en-US', { weekday: 'long' });
+            }
+            
+            if (row.Arrival) {
+                row.arrivalDate = new Date(row.Arrival);
+            }
+
+            // Parse block hours
+            if (row['Block hours']) {
+                const blockHoursStr = row['Block hours'];
+                if (blockHoursStr.includes(':')) {
+                    const [hours, minutes] = blockHoursStr.split(':').map(Number);
+                    row.blockHoursDecimal = hours + (minutes / 60);
+                } else {
+                    row.blockHoursDecimal = parseFloat(blockHoursStr) || 0;
+                }
+            }
+
+            // Parse other numeric fields
+            row.boostedHours = parseFloat(row['Boosted Hours']) || 0;
+            row.roundtrips = parseInt(row.Roundtrips) || 0;
+            row.blockHoursPerDay = parseFloat(row['Block Hours per Pairing Day']) || 0;
+            row.actualFlightsPerDay = parseFloat(row['Actual Flights per Day']) || 0;
+            row.pairingDurationDays = parseInt(row['Pairing Duration Days']) || 1;
+        }
+
+        function applyFilters() {
+            if (flightData.length === 0) return;
+
+            filteredData = flightData.filter(pairing => {
+                // Weekday filter
+                const selectedWeekdays = Array.from(document.getElementById('weekdayFilter').selectedOptions).map(o => o.value);
+                if (selectedWeekdays.length > 0 && !selectedWeekdays.includes(pairing.departureDay)) {
+                    return false;
+                }
+
+                // Duration filters
+                const minDuration = parseFloat(document.getElementById('minDuration').value);
+                if (minDuration && pairing.blockHoursDecimal < minDuration) {
+                    return false;
+                }
+
+                const maxDuration = parseFloat(document.getElementById('maxDuration').value);
+                if (maxDuration && pairing.blockHoursDecimal > maxDuration) {
+                    return false;
+                }
+
+                // Time filters
+                const earliestDeparture = document.getElementById('earliestDeparture').value;
+                if (earliestDeparture && pairing.departureDate) {
+                    const depTime = pairing.departureDate.toTimeString().substring(0, 5);
+                    if (depTime < earliestDeparture) {
+                        return false;
+                    }
+                }
+
+                const latestArrival = document.getElementById('latestArrival').value;
+                if (latestArrival && pairing.arrivalDate) {
+                    const arrTime = pairing.arrivalDate.toTimeString().substring(0, 5);
+                    if (arrTime > latestArrival) {
+                        return false;
+                    }
+                }
+
+                // Roundtrips filter
+                const maxRoundtrips = parseInt(document.getElementById('maxRoundtrips').value);
+                if (maxRoundtrips && pairing.roundtrips > maxRoundtrips) {
+                    return false;
+                }
+
+                // Block hours per day filter
+                const minBlockHoursPerDay = parseFloat(document.getElementById('minBlockHoursPerDay').value);
+                if (minBlockHoursPerDay && pairing.blockHoursPerDay < minBlockHoursPerDay) {
+                    return false;
+                }
+
+                return true;
+            });
+
+            applySorting();
+        }
+
+        function applySorting() {
+            const sortBy = document.getElementById('sortBy').value;
+            const sortOrder = document.getElementById('sortOrder').value;
+
+            filteredData.sort((a, b) => {
+                let aVal, bVal;
+
+                switch (sortBy) {
+                    case 'departure':
+                        aVal = a.departureDate;
+                        bVal = b.departureDate;
+                        break;
+                    case 'blockHours':
+                        aVal = a.blockHoursDecimal;
+                        bVal = b.blockHoursDecimal;
+                        break;
+                    case 'boostedHours':
+                        aVal = a.boostedHours;
+                        bVal = b.boostedHours;
+                        break;
+                    case 'roundtrips':
+                        aVal = a.roundtrips;
+                        bVal = b.roundtrips;
+                        break;
+                    case 'blockHoursPerDay':
+                        aVal = a.blockHoursPerDay;
+                        bVal = b.blockHoursPerDay;
+                        break;
+                    default:
+                        aVal = a.departureDate;
+                        bVal = b.departureDate;
+                }
+
+                if (aVal < bVal) return sortOrder === 'asc' ? -1 : 1;
+                if (aVal > bVal) return sortOrder === 'asc' ? 1 : -1;
+                return 0;
+            });
+
+            displayResults();
+        }
+
+        function displayResults() {
+            const resultsCount = document.getElementById('resultsCount');
+            const pairingsList = document.getElementById('pairingsList');
+
+            resultsCount.textContent = `Showing ${filteredData.length} flight pairings`;
+
+            if (filteredData.length === 0) {
+                pairingsList.innerHTML = '<div class="no-results">No flight pairings match your criteria. Try adjusting your filters.</div>';
+                return;
+            }
+
+            const html = filteredData.map(pairing => `
+                <div class="pairing-card">
+                    <div class="pairing-header">
+                        <div class="pairing-id">${pairing.Pairing || 'N/A'}</div>
+                        <div class="block-hours">${pairing['Block hours'] || 'N/A'}</div>
+                    </div>
+                    
+                    <div class="pairing-details">
+                        <div class="detail-item">
+                            <span class="detail-label">🛫 Departure:</span>
+                            <span class="detail-value">${pairing.departureDate ? pairing.departureDate.toLocaleString() : 'N/A'}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">🛬 Arrival:</span>
+                            <span class="detail-value">${pairing.arrivalDate ? pairing.arrivalDate.toLocaleString() : 'N/A'}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">📅 Day:</span>
+                            <span class="detail-value">${pairing.departureDay || 'N/A'}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">⏰ Boosted Hours:</span>
+                            <span class="detail-value">${pairing.boostedHours.toFixed(2)}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">🔄 Roundtrips:</span>
+                            <span class="detail-value">${pairing.roundtrips}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">📊 Hours/Day:</span>
+                            <span class="detail-value">${pairing.blockHoursPerDay.toFixed(2)}</span>
+                        </div>
+                    </div>
+                    
+                    ${pairing['Pairing details'] ? `<div class="route">${pairing['Pairing details']}</div>` : ''}
+                </div>
+            `).join('');
+
+            pairingsList.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
